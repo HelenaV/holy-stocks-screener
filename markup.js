@@ -212,7 +212,7 @@
     };
     const losses = new Set(visibleExits.filter(exit => exit.r < 0).map(exit => exit.series));
     for (const series of visibleSeries) {
-      ctx.strokeStyle = losses.has(series) ? 'rgba(255, 151, 153, 0.54)' : 'rgba(221, 222, 225, 0.18)';
+      ctx.strokeStyle = losses.has(series) ? 'rgba(255, 151, 153, 0.18)' : 'rgba(221, 222, 225, 0.18)';
       trace(series);
     }
 
