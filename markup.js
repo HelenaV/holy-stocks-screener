@@ -15,6 +15,7 @@
   const date = new Intl.DateTimeFormat('de-DE', {dateStyle: 'medium', timeZone: 'UTC'});
   let data, request;
   let visibleSeries = [];
+  let visibleExits = [], exitMarkers = [], hoveredExit = null;
 
   function smoothCloses(bars, windowSize) {
     let sum = 0;
@@ -26,14 +27,16 @@
     });
   }
 
-  function exitPrice(bars, initialStop, time, useTrailingStop) {
+  function findExit(bars, initialStop, time, useTrailingStop) {
     let stop = initialStop;
     let peak = bars[0][3], pullback = null, exitNextOpen = false;
     for (let day = 1; day <= time && day < bars.length; day++) {
       const [open, low, close, high] = bars[day];
-      if (exitNextOpen) return open;
-      if (open <= initialStop || low <= initialStop) return Math.min(open, initialStop);
-      if (day === time) return close;
+      if (exitNextOpen) return {day, price: open};
+      if (open <= initialStop || low <= initialStop) {
+        return {day, price: Math.min(open, initialStop)};
+      }
+      if (day === time) return {day, price: close};
       if (!useTrailingStop) continue;
 
       if (stop > initialStop && close < stop) {
@@ -73,23 +76,28 @@
       ' Aktien · Backtest ' + data.run + ' · Kurse bis ' + date.format(new Date(data.end)) :
       'Gib ein Perzentil von 0 bis 100 ein.';
     if (status.textContent !== note) status.textContent = note;
+    visibleExits = [];
+    hoveredExit = null;
+    canvas.style.cursor = '';
     let total = 0, won = 0, withoutGain = 0, open = 0, invalid = 0;
     const valid = validStop && validTime && validPercentile;
     if (valid) {
-      for (const {bars} of visibleSeries) {
+      for (const series of visibleSeries) {
+        const {bars} = series;
         const entry = bars[0][2];
         const risk = entry - stop;
         if (risk <= 0) {
           invalid++;
           continue;
         }
-        const exit = exitPrice(bars, stop, time, useTrailingStop);
+        const exit = findExit(bars, stop, time, useTrailingStop);
         if (exit === null) {
           open++;
           continue;
         }
-        total += (exit - entry) / risk;
-        if (exit > entry) won++;
+        visibleExits.push({series, ...exit});
+        total += (exit.price - entry) / risk;
+        if (exit.price > entry) won++;
         else withoutGain++;
       }
     }
@@ -115,6 +123,10 @@
       minimum = Math.min(minimum, ...values);
       maximum = Math.max(maximum, ...values);
       days = Math.max(days, values.length - 1);
+    }
+    for (const {price} of visibleExits) {
+      minimum = Math.min(minimum, price + 1);
+      maximum = Math.max(maximum, price + 1);
     }
     const stop = stopInput.valueAsNumber, time = timeInput.valueAsNumber;
     const validStop = Number.isFinite(stop);
@@ -178,13 +190,14 @@
     }
     ctx.fillText('Handelstage seit JAC-Erkennung', (left + right) / 2, bottom + 34);
 
-    ctx.strokeStyle = 'rgba(221, 222, 225, 0.18)';
-    for (const {values} of visibleSeries) {
+    const trace = ({values}) => {
       ctx.beginPath();
       ctx.moveTo(x(0), y(values[0]));
       for (let day = 1; day < values.length; day++) ctx.lineTo(x(day), y(values[day]));
       ctx.stroke();
-    }
+    };
+    ctx.strokeStyle = 'rgba(221, 222, 225, 0.18)';
+    visibleSeries.forEach(trace);
 
     const colors = getComputedStyle(canvas);
     ctx.lineWidth = 1.5;
@@ -193,7 +206,48 @@
       colors.getPropertyValue('--stop-line').trim());
     if (validTime) grid(x(time), top, x(time), bottom,
       colors.getPropertyValue('--time-line').trim());
+
+    ctx.setLineDash([]);
+    if (hoveredExit) {
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.8;
+      trace(hoveredExit.series);
+      const {day, price, series} = hoveredExit;
+      ctx.lineWidth = 1;
+      grid(x(day), y(series.values[day]), x(day), y(price + 1), '#fff');
+    }
+
+    exitMarkers = visibleExits.map(exit => ({exit, x: x(exit.day), y: y(exit.price + 1)}));
+    ctx.fillStyle = '#fff';
+    for (const marker of exitMarkers) {
+      ctx.beginPath();
+      ctx.arc(marker.x, marker.y, marker.exit === hoveredExit ? 3.5 : 1.8, 0, 2 * Math.PI);
+      ctx.fill();
+    }
   }
+
+  function highlightExit(exit) {
+    if (hoveredExit === exit) return;
+    hoveredExit = exit;
+    canvas.style.cursor = exit ? 'pointer' : '';
+    draw();
+  }
+
+  canvas.addEventListener('pointermove', event => {
+    const bounds = canvas.getBoundingClientRect();
+    const x = event.clientX - bounds.left - canvas.clientLeft;
+    const y = event.clientY - bounds.top - canvas.clientTop;
+    let nearest = null, nearestDistance = 7 ** 2;
+    for (const marker of exitMarkers) {
+      const distance = (x - marker.x) ** 2 + (y - marker.y) ** 2;
+      if (distance < nearestDistance) {
+        nearest = marker.exit;
+        nearestDistance = distance;
+      }
+    }
+    highlightExit(nearest);
+  });
+  canvas.addEventListener('pointerleave', () => highlightExit(null));
 
   new ResizeObserver(draw).observe(canvas);
   stopInput.addEventListener('input', update);
