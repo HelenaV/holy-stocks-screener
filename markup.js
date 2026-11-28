@@ -84,6 +84,7 @@
     if (status.textContent !== note) status.textContent = note;
     visibleExits = [];
     hoveredExit = null;
+    exitName.textContent = '';
     canvas.style.cursor = '';
     let total = 0, won = 0, withoutGain = 0, open = 0, invalid = 0;
     const valid = validStop && validTime && validPercentile;
@@ -230,21 +231,14 @@
       ctx.arc(marker.x, marker.y, marker.exit === hoveredExit ? 3.5 : 1.8, 0, 2 * Math.PI);
       ctx.fill();
     }
-    const hoveredMarker = exitMarkers.find(marker => marker.exit === hoveredExit);
-    exitName.hidden = !hoveredMarker;
-    if (hoveredMarker) {
-      const {symbol} = hoveredExit.series;
-      const name = data.names?.[symbol];
-      exitName.textContent = name ? name + ' · ' + symbol : symbol;
-      exitName.style.left = Math.max(6, Math.min(hoveredMarker.x + 10, width - exitName.offsetWidth - 6)) + 'px';
-      exitName.style.top = (hoveredMarker.y > exitName.offsetHeight + 12
-        ? hoveredMarker.y - exitName.offsetHeight - 6 : hoveredMarker.y + 10) + 'px';
-    }
   }
 
   function highlightExit(exit) {
     if (hoveredExit === exit) return;
     hoveredExit = exit;
+    const symbol = exit?.series.symbol;
+    const name = data.names?.[symbol];
+    exitName.textContent = name ? name + ' · ' + symbol : symbol || '';
     canvas.style.cursor = exit ? 'pointer' : '';
     draw();
   }
