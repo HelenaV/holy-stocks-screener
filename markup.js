@@ -15,6 +15,9 @@
   const capitalEuros = document.querySelector('#markupCapitalEuros');
   const positionSize = 1000;
   const euro = new Intl.NumberFormat('de-DE', {style: 'currency', currency: 'EUR'});
+  const percent = new Intl.NumberFormat('de-DE', {
+    style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
+  });
   const number = new Intl.NumberFormat('de-DE');
   const rFormat = new Intl.NumberFormat('de-DE', {
     minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
@@ -123,10 +126,12 @@
       }
     }
     const closed = won + withoutGain;
+    const capital = positionSize * (closed + open);
+    const realizedReturn = closed ? ' (' + percent.format(profit / (positionSize * closed)) + ')' : '';
     results[0].textContent = closed ? rFormat.format(total / closed) + ' R' : '—';
-    realizedEuros.textContent = valid ? euro.format(profit) : '—';
+    realizedEuros.textContent = valid ? euro.format(profit) + realizedReturn : '—';
     meanEuros.textContent = closed ? euro.format(profit / closed) : '—';
-    capitalEuros.textContent = valid ? euro.format(positionSize * (closed + open)) : '—';
+    capitalEuros.textContent = valid ? euro.format(capital) : '—';
     [won, withoutGain, open, invalid].forEach((count, index) => {
       results[index + 1].textContent = valid ? number.format(count) : '—';
     });
