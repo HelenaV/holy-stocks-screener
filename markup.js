@@ -7,6 +7,7 @@
   const timeInput = document.querySelector('#markupTime');
   const percentileInput = document.querySelector('#markupPercentile');
   const trailingInput = document.querySelector('#markupTrailing');
+  const trailingMinimumInput = document.querySelector('#markupTrailingMinimum');
   const results = ['Mean', 'Won', 'WithoutGain', 'Open', 'Invalid'].map(
     name => document.querySelector('#markup' + name));
   const number = new Intl.NumberFormat('de-DE');
@@ -28,7 +29,8 @@
     });
   }
 
-  function findExit({bars, creekInRangeHeights}, initialStop, time, useTrailingStop) {
+  function findExit({bars, creekInRangeHeights}, initialStop, time, trailingMinimum) {
+    const useTrailingStop = trailingMinimum !== null;
     let stop = initialStop;
     let peak = bars[0][3], pullback = null, exitNextOpen = false;
     let highestHigh = peak;
@@ -37,7 +39,8 @@
       if (exitNextOpen) return {day, price: open};
       // Convert 20% of the absolute high back into Creek-relative range units.
       const highStop = highestHigh - 0.20 * (creekInRangeHeights + highestHigh);
-      const intradayStop = useTrailingStop ? Math.max(initialStop, highStop) : initialStop;
+      const intradayStop = useTrailingStop && highStop >= trailingMinimum
+        ? Math.max(initialStop, highStop) : initialStop;
       if (open <= intradayStop || low <= intradayStop) {
         return {day, price: Math.min(open, intradayStop)};
       }
@@ -45,7 +48,7 @@
       if (!useTrailingStop) continue;
       highestHigh = Math.max(highestHigh, high);
 
-      if (stop > initialStop && close < stop) {
+      if (stop > initialStop && stop >= trailingMinimum && close < stop) {
         exitNextOpen = true;
       } else if (close > peak) {
         if (pullback !== null) stop = Math.max(stop, pullback);
@@ -65,12 +68,15 @@
     const stop = stopInput.valueAsNumber, time = timeInput.valueAsNumber;
     const percentile = percentileInput.valueAsNumber;
     const useTrailingStop = trailingInput.checked;
+    const trailingMinimum = trailingMinimumInput.value === '' ? -Infinity : trailingMinimumInput.valueAsNumber;
     const validStop = Number.isFinite(stop);
     const validTime = Number.isSafeInteger(time) && time >= 1;
     const validPercentile = Number.isFinite(percentile) && percentile >= 0 && percentile <= 100;
+    const validTrailingMinimum = !trailingMinimumInput.validity.badInput;
     stopInput.setAttribute('aria-invalid', !validStop);
     timeInput.setAttribute('aria-invalid', !validTime);
     percentileInput.setAttribute('aria-invalid', !validPercentile);
+    trailingMinimumInput.setAttribute('aria-invalid', useTrailingStop && !validTrailingMinimum);
     visibleSeries = validPercentile
       ? data.series.filter(series => series.percentile >= percentile)
       : [];
@@ -87,7 +93,7 @@
     exitName.textContent = '';
     canvas.style.cursor = '';
     let total = 0, won = 0, withoutGain = 0, open = 0, invalid = 0;
-    const valid = validStop && validTime && validPercentile;
+    const valid = validStop && validTime && validPercentile && (!useTrailingStop || validTrailingMinimum);
     if (valid) {
       for (const series of visibleSeries) {
         const {bars} = series;
@@ -97,7 +103,7 @@
           invalid++;
           continue;
         }
-        const exit = findExit(series, stop, time, useTrailingStop);
+        const exit = findExit(series, stop, time, useTrailingStop ? trailingMinimum : null);
         if (exit === null) {
           open++;
           continue;
@@ -264,6 +270,7 @@
   timeInput.addEventListener('input', update);
   percentileInput.addEventListener('input', update);
   trailingInput.addEventListener('change', update);
+  trailingMinimumInput.addEventListener('input', update);
   async function show() {
     if (data) return draw();
     if (request) return request;
