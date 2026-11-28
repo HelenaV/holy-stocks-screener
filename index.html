@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Holy Stocks Screener</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=20261127-markup-toggle">
+<link rel="stylesheet" href="style.css?v=20261128-markup-stop">
 </head>
 <body>
 <header class="top">
@@ -66,8 +66,11 @@
         <div><dt>Stopp ≥ Einstieg</dt><dd id="markupInvalid">—</dd></div>
       </dl>
     </div>
-    <canvas id="markupChart" role="img" aria-label="Überlagerte Kursverläufe nach der JAC-Erkennung. Das Kästchen links zeigt die normierte Akkumulationsspanne vom SC-Tief bis zum Creek." aria-describedby="markupMethod"></canvas>
-    <figcaption id="markupMethod">Weiße Punkte markieren den tatsächlichen Verkaufskurs. Beim Überfahren eines Punkts wird die zugehörige Kurve hervorgehoben. Einstieg zum Schlusskurs am Tag der JAC-Erkennung. Der Anfangsstopp greift intraday, bei einer Kurslücke zum tieferen Eröffnungskurs. Ist „Stopp nachziehen“ aktiv, hebt ein Schluss über dem vorherigen Hoch den Stopp auf das bestätigte Rücksetzertief. Ein späterer Schluss darunter löst den Verkauf zur nächsten Eröffnung aus. Das Zeitlimit greift zum Schlusskurs. Der erste ausgeführte Verkauf zählt. Die Kurven sind über fünf Handelstage geglättet, die Rechnung nutzt ungeglättete Kurse. Die Y-Achse ist für große Abstände komprimiert.</figcaption>
+    <div class="markup-plot">
+      <canvas id="markupChart" role="img" aria-label="Überlagerte Kursverläufe nach der JAC-Erkennung. Das Kästchen links zeigt die normierte Akkumulationsspanne vom SC-Tief bis zum Creek." aria-describedby="markupMethod"></canvas>
+      <span id="markupExitName" class="markup-exit-name" role="tooltip" hidden></span>
+    </div>
+    <figcaption id="markupMethod">Weiße Punkte zeigen ausgeführte Verkäufe. Beim Überfahren erscheint die zugehörige Aktie. Einstieg zum Schlusskurs am JAC-Erkennungstag. Der Anfangsstopp und der 20-%-Stopp greifen intraday, bei einer Kurslücke gilt der tiefere Eröffnungskurs. Der 20-%-Stopp bezieht sich auf das höchste Tageshoch seit Tag 0 bis zum Vortag. Ein Schluss unter dem bestätigten Rücksetzertief löst den Verkauf zur nächsten Eröffnung aus. Beide nachgezogenen Stopps folgen dem Schalter. Das Zeitlimit greift zum Schlusskurs. Die Kurven sind über fünf Handelstage geglättet. Die Rechnung nutzt ungeglättete Kurse, die Y-Achse ist für große Abstände komprimiert.</figcaption>
   </figure>
 </main>
 
@@ -102,7 +105,7 @@
 <script src="lwc.js?v=20261103b" defer></script>
 <script src="search.js?v=20261116-feedback2" defer></script>
 <script src="feedback.js?v=20261117-remy-approved" defer></script>
-<script src="markup.js?v=20261128-exits" defer></script>
+<script src="markup.js?v=20261128-high-stop" defer></script>
 <script src="app.js?v=20261127-markup" defer></script>
 </body>
 </html>

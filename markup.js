@@ -1,5 +1,6 @@
 (function () {
   const canvas = document.querySelector('#markupChart');
+  const exitName = document.querySelector('#markupExitName');
   const figure = document.querySelector('#markupFigure');
   const status = document.querySelector('#markupStatus');
   const stopInput = document.querySelector('#markupStop');
@@ -27,17 +28,22 @@
     });
   }
 
-  function findExit(bars, initialStop, time, useTrailingStop) {
+  function findExit({bars, creekInRangeHeights}, initialStop, time, useTrailingStop) {
     let stop = initialStop;
     let peak = bars[0][3], pullback = null, exitNextOpen = false;
+    let highestHigh = peak;
     for (let day = 1; day <= time && day < bars.length; day++) {
       const [open, low, close, high] = bars[day];
       if (exitNextOpen) return {day, price: open};
-      if (open <= initialStop || low <= initialStop) {
-        return {day, price: Math.min(open, initialStop)};
+      // Convert 20% of the absolute high back into Creek-relative range units.
+      const highStop = highestHigh - 0.20 * (creekInRangeHeights + highestHigh);
+      const intradayStop = useTrailingStop ? Math.max(initialStop, highStop) : initialStop;
+      if (open <= intradayStop || low <= intradayStop) {
+        return {day, price: Math.min(open, intradayStop)};
       }
       if (day === time) return {day, price: close};
       if (!useTrailingStop) continue;
+      highestHigh = Math.max(highestHigh, high);
 
       if (stop > initialStop && close < stop) {
         exitNextOpen = true;
@@ -90,7 +96,7 @@
           invalid++;
           continue;
         }
-        const exit = findExit(bars, stop, time, useTrailingStop);
+        const exit = findExit(series, stop, time, useTrailingStop);
         if (exit === null) {
           open++;
           continue;
@@ -224,6 +230,16 @@
       ctx.arc(marker.x, marker.y, marker.exit === hoveredExit ? 3.5 : 1.8, 0, 2 * Math.PI);
       ctx.fill();
     }
+    const hoveredMarker = exitMarkers.find(marker => marker.exit === hoveredExit);
+    exitName.hidden = !hoveredMarker;
+    if (hoveredMarker) {
+      const {symbol} = hoveredExit.series;
+      const name = data.names?.[symbol];
+      exitName.textContent = name ? name + ' · ' + symbol : symbol;
+      exitName.style.left = Math.max(6, Math.min(hoveredMarker.x + 10, width - exitName.offsetWidth - 6)) + 'px';
+      exitName.style.top = (hoveredMarker.y > exitName.offsetHeight + 12
+        ? hoveredMarker.y - exitName.offsetHeight - 6 : hoveredMarker.y + 10) + 'px';
+    }
   }
 
   function highlightExit(exit) {
@@ -258,7 +274,7 @@
     if (data) return draw();
     if (request) return request;
     status.textContent = 'Kursverläufe werden geladen …';
-    request = fetch('data/markup.json?v=r3', {cache: 'no-cache'})
+    request = fetch('data/markup.json?v=r4', {cache: 'no-cache'})
       .then(response => {
         if (!response.ok) throw new Error('Markup data unavailable');
         return response.json();

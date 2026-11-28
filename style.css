@@ -75,7 +75,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .markup-inputs .toggle{display:flex;align-self:end;margin:0 0 8px;color:var(--g2)}
 .markup-results{margin:0;color:var(--g2);font-size:12px}
 .markup-results dd{margin:2px 0 0;color:var(--g1);font-size:17px;font-weight:600}
+.markup-plot{position:relative}
 .markup canvas{display:block;width:100%;height:clamp(410px,65vh,690px);background:var(--p1);border:1px solid var(--line);border-radius:6px}
+.markup-exit-name{position:absolute;pointer-events:none;width:max-content;max-width:min(320px,calc(100% - 12px));overflow-wrap:anywhere;padding:5px 8px;border:1px solid var(--g4);border-radius:4px;background:var(--p2);color:var(--g1);font-size:12px}
 .markup figcaption{margin:10px 0;color:var(--g2);font-size:13px;max-width:100ch}
 @media(max-width:620px){.top{gap:8px 12px}.tabs{max-width:100%;flex-wrap:wrap}.tab{padding-inline:10px}}
 /* detail */
