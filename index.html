@@ -63,6 +63,9 @@
       </div>
       <dl class="markup-results" aria-live="polite" aria-atomic="true">
         <div><dt>Ø R je Abschluss</dt><dd id="markupMean">—</dd></div>
+        <div><dt>Realisierter Gewinn/Verlust</dt><dd id="markupRealizedEuros">—</dd></div>
+        <div><dt>Ø Gewinn/Verlust je Abschluss</dt><dd id="markupMeanEuros">—</dd></div>
+        <div><dt>Eingesetztes Kapital</dt><dd id="markupCapitalEuros">—</dd></div>
         <div><dt>Mit Gewinn</dt><dd id="markupWon">—</dd></div>
         <div><dt>Ohne Gewinn</dt><dd id="markupWithoutGain">—</dd></div>
         <div><dt>Noch offen</dt><dd id="markupOpen">—</dd></div>
@@ -71,7 +74,7 @@
     </div>
     <h2 id="markupExitName" class="markup-exit-name" aria-live="polite"></h2>
     <canvas id="markupChart" role="img" aria-label="Überlagerte Kursverläufe nach der JAC-Erkennung. Das Kästchen links zeigt die normierte Akkumulationsspanne vom SC-Tief bis zum Creek." aria-describedby="markupMethod"></canvas>
-    <figcaption id="markupMethod">Hellrote Kurven zeigen Verkäufe mit Verlust. Weiße Punkte zeigen ausgeführte Verkäufe. Beim Überfahren erscheint die zugehörige Aktie. Einstieg zum Schlusskurs am JAC-Erkennungstag. Der Anfangsstopp und der 20-%-Stopp greifen intraday, bei einer Kurslücke gilt der tiefere Eröffnungskurs. Der 20-%-Stopp bezieht sich auf das höchste Tageshoch seit Tag 0 bis zum Vortag. Ein Schluss unter dem bestätigten Rücksetzertief löst den Verkauf zur nächsten Eröffnung aus. Beide nachgezogenen Stopps folgen dem Schalter und der eingestellten Mindesthöhe ab Creek. Das Zeitlimit greift zum Schlusskurs. Die Kurven sind über fünf Handelstage geglättet. Die Rechnung nutzt ungeglättete Kurse, die Y-Achse ist für große Abstände komprimiert.</figcaption>
+    <figcaption id="markupMethod">Euro-Rechnung mit 1.000 € je eröffneter Position, parallelem Start, konstanten Wechselkursen und ohne Gebühren. Hellrote Kurven zeigen Verkäufe mit Verlust. Weiße Punkte zeigen ausgeführte Verkäufe. Beim Überfahren erscheint die zugehörige Aktie. Einstieg zum Schlusskurs am JAC-Erkennungstag. Der Anfangsstopp und der 20-%-Stopp greifen intraday, bei einer Kurslücke gilt der tiefere Eröffnungskurs. Der 20-%-Stopp bezieht sich auf das höchste Tageshoch seit Tag 0 bis zum Vortag. Ein Schluss unter dem bestätigten Rücksetzertief löst den Verkauf zur nächsten Eröffnung aus. Beide nachgezogenen Stopps folgen dem Schalter und der eingestellten Mindesthöhe ab Creek. Das Zeitlimit greift zum Schlusskurs. Die Kurven sind über fünf Handelstage geglättet. Die Rechnung nutzt ungeglättete Kurse, die Y-Achse ist für große Abstände komprimiert.</figcaption>
   </figure>
 </main>
 
@@ -106,7 +109,7 @@
 <script src="lwc.js?v=20261103b" defer></script>
 <script src="search.js?v=20261116-feedback2" defer></script>
 <script src="feedback.js?v=20261117-remy-approved" defer></script>
-<script src="markup.js?v=20261128-loss-opacity" defer></script>
+<script src="markup.js?v=20261128-euros" defer></script>
 <script src="app.js?v=20261127-markup" defer></script>
 </body>
 </html>

@@ -10,6 +10,11 @@
   const trailingMinimumInput = document.querySelector('#markupTrailingMinimum');
   const results = ['Mean', 'Won', 'WithoutGain', 'Open', 'Invalid'].map(
     name => document.querySelector('#markup' + name));
+  const realizedEuros = document.querySelector('#markupRealizedEuros');
+  const meanEuros = document.querySelector('#markupMeanEuros');
+  const capitalEuros = document.querySelector('#markupCapitalEuros');
+  const positionSize = 1000;
+  const euro = new Intl.NumberFormat('de-DE', {style: 'currency', currency: 'EUR'});
   const number = new Intl.NumberFormat('de-DE');
   const rFormat = new Intl.NumberFormat('de-DE', {
     minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
@@ -92,11 +97,11 @@
     hoveredExit = null;
     exitName.textContent = '';
     canvas.style.cursor = '';
-    let total = 0, won = 0, withoutGain = 0, open = 0, invalid = 0;
+    let total = 0, profit = 0, won = 0, withoutGain = 0, open = 0, invalid = 0;
     const valid = validStop && validTime && validPercentile && (!useTrailingStop || validTrailingMinimum);
     if (valid) {
       for (const series of visibleSeries) {
-        const {bars} = series;
+        const {bars, creekInRangeHeights} = series;
         const entry = bars[0][2];
         const risk = entry - stop;
         if (risk <= 0) {
@@ -108,15 +113,20 @@
           open++;
           continue;
         }
-        const r = (exit.price - entry) / risk;
+        const change = exit.price - entry;
+        const r = change / risk;
         visibleExits.push({series, ...exit, r});
         total += r;
+        profit += positionSize * change / (creekInRangeHeights + entry);
         if (exit.price > entry) won++;
         else withoutGain++;
       }
     }
     const closed = won + withoutGain;
     results[0].textContent = closed ? rFormat.format(total / closed) + ' R' : '—';
+    realizedEuros.textContent = valid ? euro.format(profit) : '—';
+    meanEuros.textContent = closed ? euro.format(profit / closed) : '—';
+    capitalEuros.textContent = valid ? euro.format(positionSize * (closed + open)) : '—';
     [won, withoutGain, open, invalid].forEach((count, index) => {
       results[index + 1].textContent = valid ? number.format(count) : '—';
     });
