@@ -108,8 +108,9 @@
           open++;
           continue;
         }
-        visibleExits.push({series, ...exit});
-        total += (exit.price - entry) / risk;
+        const r = (exit.price - entry) / risk;
+        visibleExits.push({series, ...exit, r});
+        total += r;
         if (exit.price > entry) won++;
         else withoutGain++;
       }
@@ -209,8 +210,11 @@
       for (let day = 1; day < values.length; day++) ctx.lineTo(x(day), y(values[day]));
       ctx.stroke();
     };
-    ctx.strokeStyle = 'rgba(221, 222, 225, 0.18)';
-    visibleSeries.forEach(trace);
+    const losses = new Set(visibleExits.filter(exit => exit.r < 0).map(exit => exit.series));
+    for (const series of visibleSeries) {
+      ctx.strokeStyle = losses.has(series) ? 'rgba(255, 151, 153, 0.54)' : 'rgba(221, 222, 225, 0.18)';
+      trace(series);
+    }
 
     const colors = getComputedStyle(canvas);
     ctx.lineWidth = 1.5;
@@ -222,7 +226,7 @@
 
     ctx.setLineDash([]);
     if (hoveredExit) {
-      ctx.strokeStyle = '#fff';
+      ctx.strokeStyle = hoveredExit.r < 0 ? '#ffafb0' : '#fff';
       ctx.lineWidth = 1.8;
       trace(hoveredExit.series);
       const {day, price, series} = hoveredExit;
