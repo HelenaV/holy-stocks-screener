@@ -64,7 +64,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .bt-grid .fx{flex-wrap:wrap}
 @media(max-width:620px){.backtest{padding:14px 12px 36px}}
 /* Markup */
-.markup{--stop-line:#f3a18c;--time-line:#83c8ed}
+.markup{--stop-line:#f3a18c;--time-line:#f2f2f2}
 .markup figure{margin:18px 0 0}
 .markup-tools,.markup-inputs,.markup-results{display:flex;flex-wrap:wrap;gap:12px 20px}
 .markup-tools{align-items:end;margin-bottom:13px;gap:12px 30px}

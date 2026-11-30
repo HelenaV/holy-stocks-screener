@@ -189,8 +189,8 @@
     for (const tick of [-100, -50, -25, -10, -5, -2, -1, 0, 1, 2, 5, 10, 25, 50, 100]) {
       const level = tick + 1;
       if (level < minimum || level > maximum) continue;
-      grid(left, y(level), right, y(level), tick === 0 ? '#7396aa' : '#2b2b2b');
-      ctx.fillStyle = tick === 0 ? '#a9ccdf' : '#aaa';
+      grid(left, y(level), right, y(level), tick === 0 ? '#858585' : '#2b2b2b');
+      ctx.fillStyle = tick === 0 ? '#d0d0d0' : '#aaa';
       ctx.textAlign = 'right';
       const labelOffset = tick === 0 ? -9 : tick === -1 ? 9 : 0;
       ctx.fillText(tick === 0 ? 'Creek' : tick === -1 ? 'SC-Tief' :
@@ -198,16 +198,16 @@
     }
 
     const boxLeft = 12;
-    ctx.fillStyle = '#213039';
+    ctx.fillStyle = '#2b2b2b';
     ctx.fillRect(boxLeft, y(1), left - boxLeft, y(0) - y(1));
-    ctx.strokeStyle = '#7396aa';
+    ctx.strokeStyle = '#858585';
     ctx.strokeRect(boxLeft, y(1), left - boxLeft, y(0) - y(1));
-    ctx.fillStyle = '#d4e4ec';
+    ctx.fillStyle = '#e2e2e2';
     ctx.textAlign = 'center';
     ctx.fillText(width < 560 ? 'Range' : 'Akkumulation', (boxLeft + left) / 2, y(0.5));
 
     // Repeat the range boundaries at the right edge of the origin box.
-    grid(left, top, left, bottom, '#61727b');
+    grid(left, top, left, bottom, '#6e6e6e');
     grid(left, bottom, right, bottom, '#4a4a4a');
     const tickCount = width < 560 ? 3 : 8;
     const tickUnit = width < 560 ? 50 : 100;
@@ -227,7 +227,7 @@
     };
     const losses = new Set(visibleExits.filter(exit => exit.r < 0).map(exit => exit.series));
     for (const series of visibleSeries) {
-      ctx.strokeStyle = losses.has(series) ? 'rgba(255, 151, 153, 0.18)' : 'rgba(221, 222, 225, 0.18)';
+      ctx.strokeStyle = losses.has(series) ? 'rgba(255, 151, 153, 0.18)' : 'rgba(222, 222, 222, 0.18)';
       trace(series);
     }
 
