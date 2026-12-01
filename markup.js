@@ -8,6 +8,8 @@
   const percentileInput = document.querySelector('#markupPercentile');
   const trailingInput = document.querySelector('#markupTrailing');
   const trailingMinimumInput = document.querySelector('#markupTrailingMinimum');
+  const redLines = document.querySelector('#markupRedLines');
+  const grayLines = document.querySelector('#markupGrayLines');
   const results = ['Mean', 'Won', 'WithoutGain', 'Open', 'Invalid'].map(
     name => document.querySelector('#markup' + name));
   const realizedEuros = document.querySelector('#markupRealizedEuros');
@@ -89,6 +91,9 @@
       ? data.series.filter(series => series.percentile >= percentile)
       : [];
     const shown = visibleSeries.length;
+    const redCount = visibleSeries.filter(series => series.neverAboveRangeHeight).length;
+    redLines.textContent = validPercentile ? number.format(redCount) : '—';
+    grayLines.textContent = validPercentile ? number.format(shown - redCount) : '—';
     const count = shown === data.series.length ? number.format(shown) :
       number.format(shown) + ' von ' + number.format(data.series.length);
     const symbols = new Set(visibleSeries.map(series => series.symbol)).size;
