@@ -225,9 +225,8 @@
       for (let day = 1; day < values.length; day++) ctx.lineTo(x(day), y(values[day]));
       ctx.stroke();
     };
-    const losses = new Set(visibleExits.filter(exit => exit.r < 0).map(exit => exit.series));
     for (const series of visibleSeries) {
-      ctx.strokeStyle = losses.has(series) ? 'rgba(255, 151, 153, 0.18)' : 'rgba(222, 222, 222, 0.18)';
+      ctx.strokeStyle = series.neverAboveRangeHeight ? 'rgba(255, 151, 153, 0.18)' : 'rgba(222, 222, 222, 0.18)';
       trace(series);
     }
 
@@ -241,7 +240,7 @@
 
     ctx.setLineDash([]);
     if (hoveredExit) {
-      ctx.strokeStyle = hoveredExit.r < 0 ? '#ffafb0' : '#fff';
+      ctx.strokeStyle = hoveredExit.series.neverAboveRangeHeight ? '#ffafb0' : '#fff';
       ctx.lineWidth = 1.8;
       trace(hoveredExit.series);
       const {day, price, series} = hoveredExit;
@@ -302,6 +301,7 @@
       .then(result => {
         for (const series of result.series) {
           series.values = smoothCloses(series.bars, result.smoothingDays);
+          series.neverAboveRangeHeight = !series.bars.some(([, , , high]) => high > 1);
         }
         data = result;
         figure.hidden = false;
