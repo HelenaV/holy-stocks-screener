@@ -226,7 +226,7 @@
       ctx.stroke();
     };
     for (const series of visibleSeries) {
-      ctx.strokeStyle = series.neverAboveRangeHeight ? 'rgba(255, 151, 153, 0.18)' : 'rgba(222, 222, 222, 0.18)';
+      ctx.strokeStyle = series.neverAboveRangeHeight ? 'rgba(255, 151, 153, 0.32)' : 'rgba(222, 222, 222, 0.18)';
       trace(series);
     }
 
