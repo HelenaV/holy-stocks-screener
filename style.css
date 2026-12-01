@@ -66,15 +66,16 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* Markup */
 .markup{--stop-line:#f3a18c;--time-line:#f2f2f2}
 .markup figure{margin:18px 0 0}
-.markup-tools,.markup-inputs,.markup-results{display:flex;flex-wrap:wrap;gap:12px 20px}
-.markup-tools{align-items:end;margin-bottom:13px;gap:12px 30px}
+.markup-inputs,.markup-kpis,.markup-results{display:flex;flex-wrap:wrap;gap:12px 20px}
+.markup-tools{display:grid;gap:12px;margin-bottom:13px}
+.markup-kpis{gap:8px}
 .markup-inputs label{display:grid;gap:4px;font-size:12px}
 .markup-stop{color:var(--stop-line)}
 .markup-time{color:var(--time-line)}
 .markup-inputs input[type=number]{font:inherit;color:var(--g1);background:var(--p1);border:1px solid var(--g4);border-radius:4px;padding:6px 8px;width:105px}
 .markup-inputs .toggle{display:flex;align-self:end;margin:0 0 8px;color:var(--g2)}
-.markup-results{margin:0;color:var(--g2);font-size:12px}
-.markup-results dd{margin:2px 0 0;color:var(--g1);font-size:17px;font-weight:600}
+.markup-results{min-width:0;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--p1);color:var(--g2);font-size:12px}
+.markup-results dd{margin:2px 0 0;color:var(--g1);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
 .markup .markup-exit-name{margin:0 0 6px;height:1.4em;font-size:clamp(13px,3vw,16px);line-height:1.4;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .markup canvas{display:block;width:100%;height:clamp(410px,65vh,690px);background:var(--p1);border:1px solid var(--line);border-radius:6px}
 .markup figcaption{margin:10px 0;color:var(--g2);font-size:13px;max-width:100ch}

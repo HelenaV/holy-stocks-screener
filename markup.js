@@ -10,7 +10,9 @@
   const trailingMinimumInput = document.querySelector('#markupTrailingMinimum');
   const redLines = document.querySelector('#markupRedLines');
   const grayLines = document.querySelector('#markupGrayLines');
-  const results = ['Mean', 'Won', 'WithoutGain', 'Open', 'Invalid'].map(
+  const redShare = document.querySelector('#markupRedShare');
+  const winRate = document.querySelector('#markupWinRate');
+  const [meanResult, wonResult, withoutGainResult, openResult] = ['Mean', 'Won', 'WithoutGain', 'Open'].map(
     name => document.querySelector('#markup' + name));
   const realizedEuros = document.querySelector('#markupRealizedEuros');
   const meanEuros = document.querySelector('#markupMeanEuros');
@@ -21,6 +23,7 @@
     style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
   });
   const number = new Intl.NumberFormat('de-DE');
+  const shareFormat = new Intl.NumberFormat('de-DE', {style: 'percent', maximumFractionDigits: 1});
   const rFormat = new Intl.NumberFormat('de-DE', {
     minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
   });
@@ -94,6 +97,7 @@
     const redCount = visibleSeries.filter(series => series.neverAboveRangeHeight).length;
     redLines.textContent = validPercentile ? number.format(redCount) : '—';
     grayLines.textContent = validPercentile ? number.format(shown - redCount) : '—';
+    redShare.textContent = shown ? shareFormat.format(redCount / shown) : '—';
     const count = shown === data.series.length ? number.format(shown) :
       number.format(shown) + ' von ' + number.format(data.series.length);
     const symbols = new Set(visibleSeries.map(series => series.symbol)).size;
@@ -105,17 +109,14 @@
     hoveredExit = null;
     exitName.textContent = '';
     canvas.style.cursor = '';
-    let total = 0, profit = 0, won = 0, withoutGain = 0, open = 0, invalid = 0;
+    let total = 0, profit = 0, won = 0, withoutGain = 0, open = 0;
     const valid = validStop && validTime && validPercentile && (!useTrailingStop || validTrailingMinimum);
     if (valid) {
       for (const series of visibleSeries) {
         const {bars, creekInRangeHeights} = series;
         const entry = bars[0][2];
         const risk = entry - stop;
-        if (risk <= 0) {
-          invalid++;
-          continue;
-        }
+        if (risk <= 0) continue;
         const exit = findExit(series, stop, time, useTrailingStop ? trailingMinimum : null);
         if (exit === null) {
           open++;
@@ -133,13 +134,14 @@
     const closed = won + withoutGain;
     const capital = positionSize * (closed + open);
     const realizedReturn = closed ? ' (' + percent.format(profit / (positionSize * closed)) + ')' : '';
-    results[0].textContent = closed ? rFormat.format(total / closed) + ' R' : '—';
+    meanResult.textContent = closed ? rFormat.format(total / closed) + ' R' : '—';
     realizedEuros.textContent = valid ? euro.format(profit) + realizedReturn : '—';
     meanEuros.textContent = closed ? euro.format(profit / closed) : '—';
     capitalEuros.textContent = valid ? euro.format(capital) : '—';
-    [won, withoutGain, open, invalid].forEach((count, index) => {
-      results[index + 1].textContent = valid ? number.format(count) : '—';
-    });
+    wonResult.textContent = valid ? number.format(won) : '—';
+    withoutGainResult.textContent = valid ? number.format(withoutGain) : '—';
+    openResult.textContent = valid ? number.format(open) : '—';
+    winRate.textContent = closed ? shareFormat.format(won / closed) : '—';
     draw();
   }
 

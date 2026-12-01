@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Holy Stocks Screener</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=20261130-neutral">
+<link rel="stylesheet" href="style.css?v=20261201-kpi-groups">
 </head>
 <body>
 <header class="top">
@@ -61,18 +61,25 @@
           <input id="markupTrailing" type="checkbox" role="switch" checked autocomplete="off"> Stopp nachziehen
         </label>
       </div>
-      <dl class="markup-results" aria-live="polite" aria-atomic="true">
-        <div><dt>Rote Linien</dt><dd id="markupRedLines">—</dd></div>
-        <div><dt>Graue Linien</dt><dd id="markupGrayLines">—</dd></div>
-        <div><dt>Ø R je Abschluss</dt><dd id="markupMean">—</dd></div>
-        <div><dt>Realisierter Gewinn/Verlust</dt><dd id="markupRealizedEuros" title="Prozentwert bezogen auf das eingesetzte Kapital der geschlossenen Positionen">—</dd></div>
-        <div><dt>Ø Gewinn/Verlust je Abschluss</dt><dd id="markupMeanEuros">—</dd></div>
-        <div><dt>Eingesetztes Kapital</dt><dd id="markupCapitalEuros">—</dd></div>
-        <div><dt>Mit Gewinn</dt><dd id="markupWon">—</dd></div>
-        <div><dt>Ohne Gewinn</dt><dd id="markupWithoutGain">—</dd></div>
-        <div><dt>Noch offen</dt><dd id="markupOpen">—</dd></div>
-        <div><dt>Stopp ≥ Einstieg</dt><dd id="markupInvalid">—</dd></div>
-      </dl>
+      <div class="markup-kpis">
+        <dl class="markup-results" aria-label="Ergebnis und Kapital" aria-live="polite" aria-atomic="true">
+          <div><dt>Ø R je Abschluss</dt><dd id="markupMean">—</dd></div>
+          <div><dt>Realisierter Gewinn/Verlust</dt><dd id="markupRealizedEuros" title="Prozentwert bezogen auf das eingesetzte Kapital der geschlossenen Positionen">—</dd></div>
+          <div><dt>Ø Gewinn/Verlust je Abschluss</dt><dd id="markupMeanEuros">—</dd></div>
+          <div><dt>Eingesetztes Kapital</dt><dd id="markupCapitalEuros">—</dd></div>
+        </dl>
+        <dl class="markup-results" aria-label="Positionen" aria-live="polite" aria-atomic="true">
+          <div><dt>Mit Gewinn</dt><dd id="markupWon">—</dd></div>
+          <div><dt>Ohne Gewinn</dt><dd id="markupWithoutGain">—</dd></div>
+          <div><dt>Noch offen</dt><dd id="markupOpen">—</dd></div>
+          <div><dt>Gewinnquote</dt><dd id="markupWinRate" title="Anteil der Positionen mit Gewinn an allen geschlossenen Positionen">—</dd></div>
+        </dl>
+        <dl class="markup-results" aria-label="Kursverläufe" aria-live="polite" aria-atomic="true">
+          <div><dt>Rote Linien</dt><dd id="markupRedLines">—</dd></div>
+          <div><dt>Graue Linien</dt><dd id="markupGrayLines">—</dd></div>
+          <div><dt>Anteil roter Linien</dt><dd id="markupRedShare">—</dd></div>
+        </dl>
+      </div>
     </div>
     <h2 id="markupExitName" class="markup-exit-name" aria-live="polite"></h2>
     <canvas id="markupChart" role="img" aria-label="Überlagerte Kursverläufe nach der JAC-Erkennung. Das Kästchen links zeigt die normierte Akkumulationsspanne vom SC-Tief bis zum Creek." aria-describedby="markupMethod"></canvas>
@@ -111,7 +118,7 @@
 <script src="lwc.js?v=20261103b" defer></script>
 <script src="search.js?v=20261116-feedback2" defer></script>
 <script src="feedback.js?v=20261117-remy-approved" defer></script>
-<script src="markup.js?v=20261201-line-counts" defer></script>
+<script src="markup.js?v=20261201-kpi-groups" defer></script>
 <script src="app.js?v=20261127-markup" defer></script>
 </body>
 </html>
