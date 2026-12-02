@@ -85,7 +85,7 @@
       </div>
     </div>
     <h2 id="markupExitName" class="markup-exit-name" aria-live="polite"></h2>
-    <canvas id="markupChart" role="img" aria-label="Überlagerte Kursverläufe nach der JAC-Erkennung. Das Kästchen links zeigt die normierte Akkumulationsspanne vom SC-Tief bis zum Creek." aria-describedby="markupMethod"></canvas>
+    <canvas id="markupChart" role="img" aria-label="Überlagerte Kursverläufe bis 300 Handelstage nach der JAC-Erkennung. Das Kästchen links zeigt die normierte Akkumulationsspanne vom SC-Tief bis zum Creek." aria-describedby="markupMethod"></canvas>
     <figcaption id="markupMethod">Euro-Rechnung mit 1.000 € je eröffneter Position, parallelem Start, konstanten Wechselkursen und ohne Gebühren. Hellrot sind Verläufe, deren Tageshochs ab JAC-Erkennung bis zum letzten verfügbaren Kurs nie mehr als eine Range-Höhe über dem Creek lagen. Weiße Punkte zeigen ausgeführte Verkäufe. Beim Überfahren erscheint die zugehörige Aktie. Einstieg zum Schlusskurs am JAC-Erkennungstag. Der Anfangsstopp und der 20-%-Stopp greifen intraday, bei einer Kurslücke gilt der tiefere Eröffnungskurs. Der 20-%-Stopp bezieht sich auf das höchste Tageshoch seit Tag 0 bis zum Vortag. Ein Schluss unter dem bestätigten Rücksetzertief löst den Verkauf zur nächsten Eröffnung aus. Beide nachgezogenen Stopps folgen dem Schalter und der eingestellten Mindesthöhe ab Creek. Das Zeitlimit greift zum Schlusskurs. Die Kurven sind über fünf Handelstage geglättet. Die Rechnung nutzt ungeglättete Kurse, die Y-Achse ist für große Abstände komprimiert.</figcaption>
   </figure>
 </main>
@@ -121,7 +121,7 @@
 <script src="lwc.js?v=20261103b" defer></script>
 <script src="search.js?v=20261116-feedback2" defer></script>
 <script src="feedback.js?v=20261117-remy-approved" defer></script>
-<script src="markup.js?v=20261202-rakete" defer></script>
+<script src="markup.js?v=20261202-300-days" defer></script>
 <script src="app.js?v=20261202-backtest-year" defer></script>
 </body>
 </html>

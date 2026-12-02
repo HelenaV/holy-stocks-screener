@@ -20,6 +20,7 @@
   const meanEuros = document.querySelector('#markupMeanEuros');
   const capitalEuros = document.querySelector('#markupCapitalEuros');
   const positionSize = 1000;
+  const chartDays = 300;
   const euro = new Intl.NumberFormat('de-DE', {style: 'currency', currency: 'EUR'});
   const percent = new Intl.NumberFormat('de-DE', {
     style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
@@ -37,19 +38,21 @@
   let visibleExits = [], exitMarkers = [], hoveredExit = null;
 
   function prepareSeries(series, bars) {
-    const values = new Float64Array(series.length);
+    const values = new Float64Array(Math.min(series.length, chartDays + 1));
     const windowSize = catalog.smoothingDays;
     let sum = 0;
     let minimum = Infinity, maximum = -Infinity, neverAboveRangeHeight = true;
-    for (let day = 0; day < values.length; day++) {
+    for (let day = 0; day < series.length; day++) {
       const offset = day * 4;
-      sum += bars[offset + 2];
-      if (day >= windowSize) sum -= bars[offset - windowSize * 4 + 2];
-      // The price payload has Creek at 0. The chart uses the SC low at 0.
-      const value = values[day] = 1 + sum / Math.min(day + 1, windowSize);
-      minimum = Math.min(minimum, value);
-      maximum = Math.max(maximum, value);
       if (bars[offset + 3] > 1) neverAboveRangeHeight = false;
+      if (day < values.length) {
+        sum += bars[offset + 2];
+        if (day >= windowSize) sum -= bars[offset - windowSize * 4 + 2];
+        // The price payload has Creek at 0. The chart uses the SC low at 0.
+        const value = values[day] = 1 + sum / Math.min(day + 1, windowSize);
+        minimum = Math.min(minimum, value);
+        maximum = Math.max(maximum, value);
+      }
     }
     return {...series, bars, values, minimum, maximum, neverAboveRangeHeight};
   }
@@ -169,29 +172,28 @@
     const ctx = plot.getContext('2d');
     ctx.scale(density, density);
 
-    let minimum = 0, maximum = 1, days = 1;
+    let minimum = 0, maximum = 1;
     for (const series of data.series) {
       minimum = Math.min(minimum, series.minimum);
       maximum = Math.max(maximum, series.maximum);
-      days = Math.max(days, series.values.length - 1);
     }
-    for (const {price} of visibleExits) {
+    const plottedExits = visibleExits.filter(exit => exit.day <= chartDays);
+    for (const {price} of plottedExits) {
       minimum = Math.min(minimum, price + 1);
       maximum = Math.max(maximum, price + 1);
     }
     const stop = stopInput.valueAsNumber, time = timeInput.valueAsNumber;
     const validStop = Number.isFinite(stop);
-    const validTime = Number.isSafeInteger(time) && time >= 1;
+    const drawTime = Number.isSafeInteger(time) && time >= 1 && time <= chartDays;
     if (validStop) {
       minimum = Math.min(minimum, stop + 1);
       maximum = Math.max(maximum, stop + 1);
     }
-    if (validTime) days = Math.max(days, time);
 
     const left = width < 560 ? 78 : 148;
     const right = width - 20;
     const top = 36, bottom = height - 50;
-    const x = day => left + day * (right - left) / days;
+    const x = day => left + day * (right - left) / chartDays;
     // Soft compression keeps the original range visible along with extreme moves.
     const scale = value => Math.asinh((value - 0.5) / 1.5);
     const low = scale(minimum) - 0.12, high = scale(maximum) + 0.12;
@@ -233,8 +235,8 @@
     grid(left, bottom, right, bottom, '#4a4a4a');
     const tickCount = width < 560 ? 3 : 8;
     const tickUnit = width < 560 ? 50 : 100;
-    const step = Math.ceil(days / (tickCount * tickUnit)) * tickUnit;
-    for (let day = 0; day <= days; day += step) {
+    const step = Math.ceil(chartDays / (tickCount * tickUnit)) * tickUnit;
+    for (let day = 0; day <= chartDays; day += step) {
       grid(x(day), bottom, x(day), bottom + 5, '#777');
       ctx.fillStyle = '#aaa';
       ctx.fillText(number.format(day), x(day), bottom + 16);
@@ -249,7 +251,7 @@
       context.lineTo(x(last), y(values[last]));
       context.stroke();
     };
-    const stride = Math.max(1, Math.ceil(days / Math.max(1, right - left)));
+    const stride = Math.max(1, Math.ceil(chartDays / Math.max(1, right - left)));
     for (const series of visibleSeries) {
       ctx.strokeStyle = series.neverAboveRangeHeight ? 'rgba(255, 151, 153, 0.32)' : 'rgba(222, 222, 222, 0.18)';
       trace(ctx, series, stride);
@@ -260,11 +262,11 @@
     ctx.setLineDash([7, 4]);
     if (validStop) grid(left, y(stop + 1), right, y(stop + 1),
       colors.getPropertyValue('--stop-line').trim());
-    if (validTime) grid(x(time), top, x(time), bottom,
+    if (drawTime) grid(x(time), top, x(time), bottom,
       colors.getPropertyValue('--time-line').trim());
 
     ctx.setLineDash([]);
-    exitMarkers = visibleExits.map(exit => ({exit, x: x(exit.day), y: y(exit.price + 1)}));
+    exitMarkers = plottedExits.map(exit => ({exit, x: x(exit.day), y: y(exit.price + 1)}));
     ctx.fillStyle = '#fff';
     for (const marker of exitMarkers) {
       ctx.beginPath();
@@ -332,7 +334,7 @@
 
   function loadYear(year) {
     if (!loadedYears.has(year)) {
-      loadedYears.set(year, fetch(dataPath + year + '.bin.gz')
+      loadedYears.set(year, fetch(dataPath + year + '.bin.gz', {cache: 'no-cache'})
         .then(response => {
           if (!response.ok) throw new Error('Markup prices unavailable');
           return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
