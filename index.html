@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Holy Stocks Screener</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="style.css?v=20261202-backtest-year">
+<link rel="stylesheet" href="style.css?v=20261202-markup-year">
 </head>
 <body>
 <header class="top">
@@ -45,6 +45,9 @@
   <figure id="markupFigure" hidden>
     <div class="markup-tools">
       <div class="markup-inputs">
+        <label for="markupYear">Jahr der JAC-Erkennung
+          <select id="markupYear"><option value="">Alle Jahre</option></select>
+        </label>
         <label class="markup-stop" for="markupStop">Anfangsstopp ab Creek (Range-Höhen)
           <input id="markupStop" type="number" lang="de" step="any" value="-1" autocomplete="off" required>
         </label>
@@ -118,7 +121,7 @@
 <script src="lwc.js?v=20261103b" defer></script>
 <script src="search.js?v=20261116-feedback2" defer></script>
 <script src="feedback.js?v=20261117-remy-approved" defer></script>
-<script src="markup.js?v=20261201-kpi-groups" defer></script>
+<script src="markup.js?v=20261202-rakete" defer></script>
 <script src="app.js?v=20261202-backtest-year" defer></script>
 </body>
 </html>

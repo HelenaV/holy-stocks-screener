@@ -1,11 +1,13 @@
 (function () {
   const canvas = document.querySelector('#markupChart');
+  const plot = document.createElement('canvas');
   const exitName = document.querySelector('#markupExitName');
   const figure = document.querySelector('#markupFigure');
   const status = document.querySelector('#markupStatus');
   const stopInput = document.querySelector('#markupStop');
   const timeInput = document.querySelector('#markupTime');
   const percentileInput = document.querySelector('#markupPercentile');
+  const yearInput = document.querySelector('#markupYear');
   const trailingInput = document.querySelector('#markupTrailing');
   const trailingMinimumInput = document.querySelector('#markupTrailingMinimum');
   const redLines = document.querySelector('#markupRedLines');
@@ -28,27 +30,38 @@
     minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'
   });
   const date = new Intl.DateTimeFormat('de-DE', {dateStyle: 'medium', timeZone: 'UTC'});
-  let data, request;
+  const dataPath = 'data/markup-r9/';
+  const loadedYears = new Map();
+  let catalog, data, request, selection = 0, paintHighlight;
   let visibleSeries = [];
   let visibleExits = [], exitMarkers = [], hoveredExit = null;
 
-  function smoothCloses(bars, windowSize) {
+  function prepareSeries(series, bars) {
+    const values = new Float64Array(series.length);
+    const windowSize = catalog.smoothingDays;
     let sum = 0;
-    return bars.map(([, , close], day) => {
-      sum += close;
-      if (day >= windowSize) sum -= bars[day - windowSize][2];
+    let minimum = Infinity, maximum = -Infinity, neverAboveRangeHeight = true;
+    for (let day = 0; day < values.length; day++) {
+      const offset = day * 4;
+      sum += bars[offset + 2];
+      if (day >= windowSize) sum -= bars[offset - windowSize * 4 + 2];
       // The price payload has Creek at 0. The chart uses the SC low at 0.
-      return 1 + sum / Math.min(day + 1, windowSize);
-    });
+      const value = values[day] = 1 + sum / Math.min(day + 1, windowSize);
+      minimum = Math.min(minimum, value);
+      maximum = Math.max(maximum, value);
+      if (bars[offset + 3] > 1) neverAboveRangeHeight = false;
+    }
+    return {...series, bars, values, minimum, maximum, neverAboveRangeHeight};
   }
 
   function findExit({bars, creekInRangeHeights}, initialStop, time, trailingMinimum) {
     const useTrailingStop = trailingMinimum !== null;
     let stop = initialStop;
-    let peak = bars[0][3], pullback = null, exitNextOpen = false;
+    let peak = bars[3], pullback = null, exitNextOpen = false;
     let highestHigh = peak;
-    for (let day = 1; day <= time && day < bars.length; day++) {
-      const [open, low, close, high] = bars[day];
+    for (let day = 1; day <= time && day * 4 < bars.length; day++) {
+      const offset = day * 4;
+      const open = bars[offset], low = bars[offset + 1], close = bars[offset + 2], high = bars[offset + 3];
       if (exitNextOpen) return {day, price: open};
       // Convert 20% of the absolute high back into Creek-relative range units.
       const highStop = highestHigh - 0.20 * (creekInRangeHeights + highestHigh);
@@ -102,7 +115,7 @@
       number.format(shown) + ' von ' + number.format(data.series.length);
     const symbols = new Set(visibleSeries.map(series => series.symbol)).size;
     const note = validPercentile ? count + ' Akkumulationen auf ' + number.format(symbols) +
-      ' Aktien · Backtest ' + data.run + ' · Kurse bis ' + date.format(new Date(data.end)) :
+      ' Aktien · Rakete-Kursarchiv · Kurse bis ' + date.format(new Date(data.end)) :
       'Gib ein Perzentil von 0 bis 100 ein.';
     if (status.textContent !== note) status.textContent = note;
     visibleExits = [];
@@ -114,7 +127,7 @@
     if (valid) {
       for (const series of visibleSeries) {
         const {bars, creekInRangeHeights} = series;
-        const entry = bars[0][2];
+        const entry = bars[2];
         const risk = entry - stop;
         if (risk <= 0) continue;
         const exit = findExit(series, stop, time, useTrailingStop ? trailingMinimum : null);
@@ -151,14 +164,16 @@
     const density = window.devicePixelRatio || 1;
     canvas.width = Math.round(width * density);
     canvas.height = Math.round(height * density);
-    const ctx = canvas.getContext('2d');
+    plot.width = canvas.width;
+    plot.height = canvas.height;
+    const ctx = plot.getContext('2d');
     ctx.scale(density, density);
 
     let minimum = 0, maximum = 1, days = 1;
-    for (const {values} of data.series) {
-      minimum = Math.min(minimum, ...values);
-      maximum = Math.max(maximum, ...values);
-      days = Math.max(days, values.length - 1);
+    for (const series of data.series) {
+      minimum = Math.min(minimum, series.minimum);
+      maximum = Math.max(maximum, series.maximum);
+      days = Math.max(days, series.values.length - 1);
     }
     for (const {price} of visibleExits) {
       minimum = Math.min(minimum, price + 1);
@@ -226,15 +241,18 @@
     }
     ctx.fillText('Handelstage seit JAC-Erkennung', (left + right) / 2, bottom + 34);
 
-    const trace = ({values}) => {
-      ctx.beginPath();
-      ctx.moveTo(x(0), y(values[0]));
-      for (let day = 1; day < values.length; day++) ctx.lineTo(x(day), y(values[day]));
-      ctx.stroke();
+    const trace = (context, {values}, stride) => {
+      context.beginPath();
+      context.moveTo(x(0), y(values[0]));
+      const last = values.length - 1;
+      for (let day = stride; day < last; day += stride) context.lineTo(x(day), y(values[day]));
+      context.lineTo(x(last), y(values[last]));
+      context.stroke();
     };
+    const stride = Math.max(1, Math.ceil(days / Math.max(1, right - left)));
     for (const series of visibleSeries) {
       ctx.strokeStyle = series.neverAboveRangeHeight ? 'rgba(255, 151, 153, 0.32)' : 'rgba(222, 222, 222, 0.18)';
-      trace(series);
+      trace(ctx, series, stride);
     }
 
     const colors = getComputedStyle(canvas);
@@ -246,22 +264,37 @@
       colors.getPropertyValue('--time-line').trim());
 
     ctx.setLineDash([]);
-    if (hoveredExit) {
-      ctx.strokeStyle = hoveredExit.series.neverAboveRangeHeight ? '#ffafb0' : '#fff';
-      ctx.lineWidth = 1.8;
-      trace(hoveredExit.series);
-      const {day, price, series} = hoveredExit;
-      ctx.lineWidth = 1;
-      grid(x(day), y(series.values[day]), x(day), y(price + 1), '#fff');
-    }
-
     exitMarkers = visibleExits.map(exit => ({exit, x: x(exit.day), y: y(exit.price + 1)}));
     ctx.fillStyle = '#fff';
     for (const marker of exitMarkers) {
       ctx.beginPath();
-      ctx.arc(marker.x, marker.y, marker.exit === hoveredExit ? 3.5 : 1.8, 0, 2 * Math.PI);
+      ctx.arc(marker.x, marker.y, 1.8, 0, 2 * Math.PI);
       ctx.fill();
     }
+    const view = canvas.getContext('2d');
+    paintHighlight = () => {
+      view.clearRect(0, 0, canvas.width, canvas.height);
+      view.drawImage(plot, 0, 0);
+      if (!hoveredExit) return;
+      const {day, price, series} = hoveredExit;
+      view.save();
+      view.scale(density, density);
+      view.strokeStyle = hoveredExit.series.neverAboveRangeHeight ? '#ffafb0' : '#fff';
+      view.lineWidth = 1.8;
+      trace(view, series, 1);
+      view.strokeStyle = '#fff';
+      view.lineWidth = 1;
+      view.beginPath();
+      view.moveTo(x(day), y(series.values[day]));
+      view.lineTo(x(day), y(price + 1));
+      view.stroke();
+      view.fillStyle = '#fff';
+      view.beginPath();
+      view.arc(x(day), y(price + 1), 3.5, 0, 2 * Math.PI);
+      view.fill();
+      view.restore();
+    };
+    paintHighlight();
   }
 
   function highlightExit(exit) {
@@ -271,7 +304,7 @@
     const name = data.names?.[symbol];
     exitName.textContent = name ? name + ' · ' + symbol : symbol || '';
     canvas.style.cursor = exit ? 'pointer' : '';
-    draw();
+    paintHighlight?.();
   }
 
   canvas.addEventListener('pointermove', event => {
@@ -296,23 +329,83 @@
   percentileInput.addEventListener('input', update);
   trailingInput.addEventListener('change', update);
   trailingMinimumInput.addEventListener('input', update);
+
+  function loadYear(year) {
+    if (!loadedYears.has(year)) {
+      loadedYears.set(year, fetch(dataPath + year + '.bin.gz')
+        .then(response => {
+          if (!response.ok) throw new Error('Markup prices unavailable');
+          return new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        })
+        .then(buffer => {
+          const bars = new Float64Array(buffer);
+          return catalog.byYear.get(year).map(series => {
+            const end = series.offset + series.length * 4;
+            if (end > bars.length) throw new Error('Incomplete Markup prices');
+            return prepareSeries(series, bars.subarray(series.offset, end));
+          });
+        })
+        .catch(error => {
+          loadedYears.delete(year);
+          throw error;
+        }));
+    }
+    return loadedYears.get(year);
+  }
+
+  async function selectYear() {
+    const currentSelection = ++selection;
+    const year = yearInput.value;
+    const years = year ? [year] : [...catalog.byYear.keys()];
+    status.textContent = 'Kursverläufe ' + (year ? 'für ' + year : 'für alle Jahre') + ' werden geladen …';
+    data = null;
+    exitMarkers = [];
+    paintHighlight = null;
+    exitName.textContent = '';
+    canvas.style.visibility = 'hidden';
+    for (const result of [redLines, grayLines, redShare, winRate, meanResult, wonResult,
+      withoutGainResult, openResult, realizedEuros, meanEuros, capitalEuros]) {
+      result.textContent = '—';
+    }
+    try {
+      const series = [];
+      for (let first = 0; first < years.length; first += 3) {
+        const batch = await Promise.all(years.slice(first, first + 3).map(loadYear));
+        if (currentSelection !== selection) return;
+        for (const cohort of batch) series.push(...cohort);
+        if (!year) status.textContent = 'Kursverläufe werden geladen · ' +
+          number.format(series.length) + ' von ' + number.format(catalog.series.length);
+      }
+      data = {...catalog, series};
+      canvas.style.visibility = '';
+      update();
+    } catch (error) {
+      if (currentSelection === selection) status.textContent = 'Kursverläufe konnten nicht geladen werden.';
+    }
+  }
+
+  yearInput.addEventListener('change', selectYear);
   async function show() {
-    if (data) return draw();
     if (request) return request;
+    if (data) return draw();
+    if (catalog) return selectYear();
     status.textContent = 'Kursverläufe werden geladen …';
-    request = fetch('data/markup.json?v=r4', {cache: 'no-cache'})
+    request = fetch(dataPath + 'index.json', {cache: 'no-cache'})
       .then(response => {
         if (!response.ok) throw new Error('Markup data unavailable');
         return response.json();
       })
       .then(result => {
+        catalog = {...result, byYear: new Map()};
         for (const series of result.series) {
-          series.values = smoothCloses(series.bars, result.smoothingDays);
-          series.neverAboveRangeHeight = !series.bars.some(([, , , high]) => high > 1);
+          const year = series.detected.slice(0, 4);
+          if (!catalog.byYear.has(year)) catalog.byYear.set(year, []);
+          catalog.byYear.get(year).push(series);
         }
-        data = result;
+        catalog.byYear = new Map([...catalog.byYear].sort(([left], [right]) => left.localeCompare(right)));
+        for (const year of catalog.byYear.keys()) yearInput.add(new Option(year, year));
         figure.hidden = false;
-        update();
+        return selectYear();
       })
       .catch(() => { status.textContent = 'Kursverläufe konnten nicht geladen werden.'; })
       .finally(() => { request = null; });
