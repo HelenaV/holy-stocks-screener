@@ -226,6 +226,13 @@ async function openDetail(id){
     const run=String(id).split(':')[1];
     if(cur!=='backtest'||String(backtestRun)!==run) show('backtest',run);
     try{await loadBacktests();}catch(e){return;}
+    if(!backtestCards().some(card=>card.id===id)){
+      const savedRun=backtestData.find(item=>String(item.id)===run);
+      const year=Object.entries(savedRun?.years||{}).find(([,view])=>
+        view.examples.some(group=>group.cards.some(card=>card.id===id)));
+      if(year) show('backtest',run,year[0]);
+      else if(backtestYear) show('backtest',run);
+    }
   }
   const c=cardOf(id);
   if(!c) return;
@@ -472,7 +479,7 @@ function renderLegend(){
 }
 
 /* ---------- Backtest ---------- */
-let backtestData=null, backtestRequest=null, backtestRun=null;
+let backtestData=null, backtestRequest=null, backtestRun=null, backtestYear='';
 const isBacktest=id=>String(id).startsWith('bt:');
 const formatR=r=>r==null?'–':(r>0?'+':'')+nf(r,2)+' R';
 const tradeStatuses={
@@ -489,7 +496,8 @@ function loadBacktests(){
 }
 function backtestCards(){
   const run=(backtestData||[]).find(item=>String(item.id)===String(backtestRun));
-  return run?[...new Map(run.examples.flatMap(group=>group.cards).map(card=>[card.id,card])).values()]:[];
+  const examples=backtestYear&&Object.hasOwn(run?.years||{},backtestYear)?run.years[backtestYear].examples:run?.examples||[];
+  return [...new Map(examples.flatMap(group=>group.cards).map(card=>[card.id,card])).values()];
 }
 function drawBacktestCards(){
   const cards=new Map(backtestCards().map(card=>[card.id,card]));
@@ -584,29 +592,49 @@ async function renderBacktest(){
     panel.querySelectorAll('[data-run]').forEach(link=>link.onclick=e=>{e.preventDefault();show('backtest',link.dataset.run);});
     return;
   }
+  const years=Object.keys(run.years||{});
+  if(!years.includes(backtestYear)) backtestYear='';
   panel.innerHTML=`<a class="legend-link" id="allBacktests" href="#backtest">← Alle Backtests</a>
     <h1>${esc(run.title)}</h1>
     <p class="note">${dDE(run.start)} bis ${dDE(run.end)} · ${nf(run.symbols,0)} Aktien</p>
     <h2>Fragestellung</h2><p>${esc(run.question)}</p><p class="note">${esc(run.method)}</p>
-    <h2>Ergebnis</h2>${backtestSummary(run)}
-    ${run.examples.map((group,i)=>`<section class="bt-examples"><h2>${esc(group.title)}</h2><div class="bt-grid" data-group="${i}"></div></section>`).join('')}`;
+    ${years.length?`<label class="bt-year" for="backtestYear">Jahr der JAC-Erkennung
+      <select id="backtestYear"><option value="">Alle Jahre</option>${years.map(year=>`<option value="${esc(year)}">${esc(year)}</option>`).join('')}</select></label>`:''}
+    <div id="backtestResults"></div>`;
   $('#allBacktests').onclick=e=>{e.preventDefault();show('backtest');};
-  run.examples.forEach((group,i)=>{
-    const grid=panel.querySelector(`[data-group="${i}"]`);
-    group.cards.forEach((card,k)=>grid.appendChild(structureCard(card,k)));
-  });
-  requestAnimationFrame(drawBacktestCards);
+  const renderResults=()=>{
+    const view=backtestYear?run.years[backtestYear]:run;
+    const results=$('#backtestResults');
+    results.innerHTML=`<h2>Ergebnis</h2>${backtestSummary(view)}
+      ${backtestYear&&!view.results[0].total?'<p>Keine JAC-Signale in diesem Jahr.</p>':''}
+      ${view.examples.map((group,i)=>`<section class="bt-examples"><h2>${esc(group.title)}</h2><div class="bt-grid" data-group="${i}"></div></section>`).join('')}`;
+    view.examples.forEach((group,i)=>{
+      const grid=results.querySelector(`[data-group="${i}"]`);
+      group.cards.forEach((card,k)=>grid.appendChild(structureCard(card,k)));
+    });
+    requestAnimationFrame(drawBacktestCards);
+  };
+  if(years.length){
+    const select=$('#backtestYear');
+    select.value=backtestYear;
+    select.onchange=()=>{
+      backtestYear=select.value;
+      history.replaceState(null,'',location.pathname+panelHash('backtest'));
+      renderResults();
+    };
+  }
+  renderResults();
 }
 
 /* ---------- Navigation ---------- */
 let cur='board';
 function panelHash(p){
-  if(p==='backtest') return backtestRun==null?'#backtest':'#backtest='+encodeURIComponent(backtestRun);
+  if(p==='backtest') return backtestRun==null?'#backtest':'#backtest='+encodeURIComponent(backtestRun)+(backtestYear?'&year='+encodeURIComponent(backtestYear):'');
   return {legend:'#legende',tests:'#tests',custom:'#custom',rejected:'#rejected',markup:'#markup'}[p]||'';
 }
-function show(p,run=null){
+function show(p,run=null,year=''){
   cur=p;
-  if(p==='backtest') backtestRun=run;
+  if(p==='backtest'){ backtestRun=run; backtestYear=year; }
   ['Board','Rejected','Backtest','Markup','Custom','Legend','Tests'].forEach(k=>{
     $('#p'+k).hidden=k.toLowerCase()!==p;
     const t=$('#tab'+k);
@@ -642,7 +670,8 @@ async function init(){
     if(target.startsWith('s=')&&target.slice(2)!==curId)openDetail(target.slice(2));
     else if(target==='backtest'||target.startsWith('backtest=')){
       if(curId)closeDetail(false);
-      show('backtest',target.split('=')[1]??null);
+      const params=new URLSearchParams(target);
+      show('backtest',params.get('backtest')||null,params.get('year')||'');
     }else if(target==='markup'){
       if(curId)closeDetail(false);
       show('markup');
@@ -650,7 +679,8 @@ async function init(){
   });
   const h=decodeURIComponent(location.hash.slice(1));
   if(h==='backtest'||h.startsWith('backtest=')||h.startsWith('s=bt:')){
-    show('backtest',h.startsWith('s=bt:')?h.split(':')[1]:h.split('=')[1]??null);
+    const params=new URLSearchParams(h);
+    show('backtest',h.startsWith('s=bt:')?h.split(':')[1]:params.get('backtest')||null,params.get('year')||'');
   }else{
     show(h==='markup'?'markup':h==='legende'?'legend':h==='tests'||h.startsWith('s=t:')||h.startsWith('s=f:')?'tests':h==='custom'||h.startsWith('s=c:')?'custom':h==='rejected'||h.startsWith('s=r:')?'rejected':'board');
   }
